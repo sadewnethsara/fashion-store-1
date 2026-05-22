@@ -217,9 +217,10 @@ class _LoginFormSheetState extends State<_LoginFormSheet> {
             _passwordController.text,
           );
       if (!success && mounted) {
+        final msg = context.read<AuthController>().errorMessage;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Login failed. Please try again.'),
+            content: Text(msg ?? 'Login failed. Please try again.'),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),

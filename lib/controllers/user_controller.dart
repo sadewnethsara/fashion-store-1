@@ -1,40 +1,55 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import '../models/user_model.dart';
+
+import '../services/firebase_service.dart';
 import 'auth_controller.dart';
 
 class UserController extends ChangeNotifier {
+  FirebaseService? _firebase;
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  Future<void> updateProfile(
+  Future<bool> updateProfile(
     AuthController authController,
     String name,
     String address,
-    String phone,
-  ) async {
+    String phone, {
+    Uint8List? photoBytes,
+  }) async {
     _isLoading = true;
     notifyListeners();
 
-    // Mock API call
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      if (authController.currentUser == null) return false;
 
-    if (authController.currentUser != null) {
-      final updatedUser = UserModel(
-        id: authController.currentUser!.id,
-        name: name,
-        email: authController.currentUser!.email,
-        address: address,
-        phone: phone,
+      var user = authController.currentUser!;
+      String? photoUrl = user.photoUrl;
+
+      if (photoBytes != null) {
+        _firebase ??= FirebaseService.instance;
+        photoUrl = await _firebase!.uploadProfilePhoto(user.id, photoBytes);
+      }
+
+      final updatedUser = user.copyWith(
+        name: name.trim(),
+        address: address.trim(),
+        phone: phone.trim(),
+        photoUrl: photoUrl,
       );
 
-      // Update the user locally
-      // Note: In a real app with proper state management, you wouldn't directly mutate
-      // private fields from outside, but rather trigger a refresh. Since AuthController
-      // holds the user, let's assume we would call something on it.
-      // We will handle it in the UI temporarily by pushing updates or just fetching.
-    }
+      _firebase ??= FirebaseService.instance;
+      await _firebase!.updateUserProfile(updatedUser);
+      authController.updateLocalUser(updatedUser);
 
-    _isLoading = false;
-    notifyListeners();
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
   }
 }

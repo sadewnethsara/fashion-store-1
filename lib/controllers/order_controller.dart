@@ -1,16 +1,49 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-import '../models/order_model.dart';
+
 import '../models/cart_model.dart';
+import '../models/order_model.dart';
+import '../services/firebase_service.dart';
 
 class OrderController extends ChangeNotifier {
+  FirebaseService? _firebase;
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  final List<OrderModel> _orders = [];
+  List<OrderModel> _orders = [];
   List<OrderModel> get orders => _orders;
 
-  Future<void> placeOrder(
+  StreamSubscription<List<OrderModel>>? _ordersSub;
+  String? _userId;
+  bool _adminMode = false;
+
+  void bindUser(String? userId, {bool adminMode = false}) {
+    if (_userId == userId && _adminMode == adminMode) return;
+    _ordersSub?.cancel();
+    _userId = userId;
+    _adminMode = adminMode;
+    _orders = [];
+
+    if (userId == null && !adminMode) {
+      notifyListeners();
+      return;
+    }
+
+    _firebase ??= FirebaseService.instance;
+    final stream = adminMode
+        ? _firebase!.watchAllOrders()
+        : _firebase!.watchUserOrders(userId!);
+
+    _ordersSub = stream.listen((list) {
+      _orders = list;
+      notifyListeners();
+    });
+  }
+
+  Future<bool> placeOrder(
     String userId,
     List<CartItemModel> items,
     double totalPrice,
@@ -19,22 +52,41 @@ class OrderController extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    // Mock API call
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      const uuid = Uuid();
+      final newOrder = OrderModel(
+        orderId: uuid.v4(),
+        userId: userId,
+        items: items,
+        totalPrice: totalPrice,
+        date: DateTime.now(),
+        deliveryDetails: deliveryDetails,
+      );
+      _firebase ??= FirebaseService.instance;
+      await _firebase!.placeOrder(newOrder);
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
 
-    var uuid = const Uuid();
-    final newOrder = OrderModel(
-      orderId: uuid.v4(),
-      userId: userId,
-      items: items,
-      totalPrice: totalPrice,
-      date: DateTime.now(),
-      deliveryDetails: deliveryDetails,
-    );
+  Future<bool> updateOrderStatus(String orderId, String status) async {
+    try {
+      _firebase ??= FirebaseService.instance;
+      await _firebase!.updateOrderStatus(orderId, status);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
-    _orders.insert(0, newOrder);
-
-    _isLoading = false;
-    notifyListeners();
+  @override
+  void dispose() {
+    _ordersSub?.cancel();
+    super.dispose();
   }
 }

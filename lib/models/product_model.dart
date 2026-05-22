@@ -29,7 +29,27 @@ class ProductModel {
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
       category: json['category'] as String? ?? '',
       imageUrl: json['imageUrl'] as String? ?? '',
-      images: (json['images'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
+      images: (json['images'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          [],
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+      reviews: json['reviews'] as int? ?? 0,
+    );
+  }
+
+  factory ProductModel.fromFirestore(Map<String, dynamic> json, String id) {
+    return ProductModel(
+      id: id,
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      price: (json['price'] as num?)?.toDouble() ?? 0.0,
+      category: json['category'] as String? ?? '',
+      imageUrl: json['imageUrl'] as String? ?? '',
+      images: (json['images'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          [],
       rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
       reviews: json['reviews'] as int? ?? 0,
     );
@@ -47,5 +67,42 @@ class ProductModel {
       'rating': rating,
       'reviews': reviews,
     };
+  }
+
+  Map<String, dynamic> toFirestore() {
+    return {
+      'name': name,
+      'description': description,
+      'price': price,
+      'category': category,
+      'imageUrl': imageUrl,
+      'images': images,
+      'rating': rating,
+      'reviews': reviews,
+    };
+  }
+
+  ProductModel copyWith({
+    String? id,
+    String? name,
+    String? description,
+    double? price,
+    String? category,
+    String? imageUrl,
+    List<String>? images,
+    double? rating,
+    int? reviews,
+  }) {
+    return ProductModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      price: price ?? this.price,
+      category: category ?? this.category,
+      imageUrl: imageUrl ?? this.imageUrl,
+      images: images ?? this.images,
+      rating: rating ?? this.rating,
+      reviews: reviews ?? this.reviews,
+    );
   }
 }

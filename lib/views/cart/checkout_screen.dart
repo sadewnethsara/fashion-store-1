@@ -45,18 +45,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final items = cartController.items.values.toList();
       final userId = authController.currentUser?.id ?? 'guest';
 
-      await orderController.placeOrder(
+      final success = await orderController.placeOrder(
         userId,
         items,
         widget.totalPrice,
         _addressController.text,
       );
 
-      if (mounted) {
-        cartController.clearCart();
+      if (mounted && success) {
+        await cartController.clearCart();
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const PaymentSuccessScreen()),
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to place order. Try again.')),
         );
       }
     }

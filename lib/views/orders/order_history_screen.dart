@@ -14,20 +14,11 @@ class OrderHistoryScreen extends StatefulWidget {
 }
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
-  bool _isInitLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(milliseconds: 1500), () {
-      if (mounted) setState(() => _isInitLoading = false);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final orderController = context.watch<OrderController>();
     final orders = orderController.orders;
+    final isLoading = orderController.isLoading && orders.isEmpty;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F0F0),
@@ -78,7 +69,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             ),
 
             Expanded(
-              child: _isInitLoading
+              child: isLoading
                   ? ListView.builder(
                       padding: const EdgeInsets.all(24),
                       itemCount: 4,
@@ -201,7 +192,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            'Processing',
+                                            order.status,
                                             style: GoogleFonts.inter(
                                               color: Colors.orange.shade700,
                                               fontWeight: FontWeight.w600,

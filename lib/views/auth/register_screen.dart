@@ -44,9 +44,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         );
       } else if (mounted) {
+        final msg = context.read<AuthController>().errorMessage;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Registration failed. Please try again.'),
+            content: Text(msg ?? 'Registration failed. Please try again.'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: Colors.redAccent,
             shape: RoundedRectangleBorder(

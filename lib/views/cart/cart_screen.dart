@@ -20,10 +20,10 @@ class CartScreen extends StatelessWidget {
     double calculateTotal() {
       double total = 0;
       for (var item in cartItems) {
-        try {
-          final product = productController.getProductById(item.productId);
+        final product = productController.getProductById(item.productId);
+        if (product != null) {
           total += product.price * item.quantity;
-        } catch (_) {}
+        }
       }
       return total;
     }
@@ -187,6 +187,7 @@ class CartScreen extends StatelessWidget {
                         final product = productController.getProductById(
                           cartItem.productId,
                         );
+                        if (product == null) return const SizedBox.shrink();
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 24),

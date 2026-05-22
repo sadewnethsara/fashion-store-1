@@ -79,6 +79,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _nameController.text,
         _addressController.text,
         _phoneController.text,
+        photoBytes: _pickedImageBytes,
       );
 
       if (mounted) {

@@ -1,39 +1,78 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../models/user_model.dart';
 import '../services/firebase_service.dart';
 
 class AuthController extends ChangeNotifier {
-  final FirebaseService _firebaseService = FirebaseService();
+  FirebaseService? _firebase;
+
   UserModel? _currentUser;
-  bool _isLoading = false;
+  bool _isLoading = true;
+  String? _errorMessage;
+  StreamSubscription<User?>? _authSub;
 
   UserModel? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _currentUser != null;
+  bool get isAdmin => _currentUser?.isAdmin ?? false;
+  String? get errorMessage => _errorMessage;
+
+  AuthController({bool listenToAuth = true}) {
+    if (listenToAuth) {
+      _firebase = FirebaseService.instance;
+      _init();
+    } else {
+      _isLoading = false;
+    }
+  }
+
+  FirebaseService get _fb => _firebase!;
+
+  Future<void> _init() async {
+    _authSub = _fb.authStateChanges().listen(_onAuthStateChanged);
+  }
+
+  Future<void> _onAuthStateChanged(User? user) async {
+    if (user == null) {
+      _currentUser = null;
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+    try {
+      _currentUser = await _fb.getCurrentUserProfile();
+    } catch (_) {
+      _currentUser = null;
+    }
+    _isLoading = false;
+    notifyListeners();
+  }
 
   void setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
   }
 
+  void _setError(String? message) {
+    _errorMessage = message;
+    notifyListeners();
+  }
+
   Future<bool> login(String email, String password) async {
     setLoading(true);
+    _setError(null);
     try {
-      // Mock logic for UI testing phase
-      await Future.delayed(const Duration(seconds: 2));
-      if (email.isNotEmpty && password.isNotEmpty) {
-        _currentUser = UserModel(
-          id: '1',
-          name: 'Jane Doe',
-          email: email,
-          address: '123 Fashion Ave, NY',
-          phone: '(555) 123-4567',
-        );
-        notifyListeners();
-        return true;
-      }
+      _currentUser = await _fb.login(email: email, password: password);
+      notifyListeners();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _setError(e.message ?? 'Login failed');
       return false;
     } catch (e) {
+      _setError(e.toString());
       return false;
     } finally {
       setLoading(false);
@@ -42,18 +81,21 @@ class AuthController extends ChangeNotifier {
 
   Future<bool> register(String name, String email, String password) async {
     setLoading(true);
+    _setError(null);
     try {
-      await Future.delayed(const Duration(seconds: 2));
-      _currentUser = UserModel(
-        id: '1',
+      _firebase ??= FirebaseService.instance;
+      _currentUser = await _fb.register(
         name: name,
         email: email,
-        address: '',
-        phone: '',
+        password: password,
       );
       notifyListeners();
       return true;
+    } on FirebaseAuthException catch (e) {
+      _setError(e.message ?? 'Registration failed');
+      return false;
     } catch (e) {
+      _setError(e.toString());
       return false;
     } finally {
       setLoading(false);
@@ -62,9 +104,29 @@ class AuthController extends ChangeNotifier {
 
   Future<void> logout() async {
     setLoading(true);
-    await Future.delayed(const Duration(seconds: 1));
+    _firebase ??= FirebaseService.instance;
+    await _fb.logout();
     _currentUser = null;
     notifyListeners();
     setLoading(false);
+  }
+
+  void updateLocalUser(UserModel user) {
+    _currentUser = user;
+    notifyListeners();
+  }
+
+  /// Sets user state without Firebase — for tests only.
+  @visibleForTesting
+  void setTestUser(UserModel user) {
+    _currentUser = user;
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 }
