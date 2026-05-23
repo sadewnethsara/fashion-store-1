@@ -1,9 +1,1 @@
-{
-  "firestore": {
-    "rules": "firebase/firestore.rules",
-    "indexes": "firebase/firestore.indexes.json"
-  },
-  "storage": {
-    "rules": "firebase/storage.rules"
-  }
-}
+{"firestore":{"rules":"firebase/firestore.rules","indexes":"firebase/firestore.indexes.json"},"storage":{"rules":"firebase/storage.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"fashion-store-ca557","appId":"1:722976239966:android:bd53c10723f25270681fcf","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"fashion-store-ca557","configurations":{"android":"1:722976239966:android:bd53c10723f25270681fcf","ios":"1:722976239966:ios:3d615e3b60b4f615681fcf","web":"1:722976239966:web:e408f542df758ac0681fcf"}}}}}}

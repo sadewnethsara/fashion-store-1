@@ -17,6 +17,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && userDoc().data.isAdmin == true;
     }
 
@@ -53,7 +54,8 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.keys().hasAll([
           'userId', 'items', 'totalPrice', 'deliveryDetails', 'status', 'date'
-        ]);
+        ])
+        && request.resource.data.status in ['processing', 'shipped', 'delivered', 'cancelled'];
       allow update: if isAdmin();
       allow delete: if false;
     }

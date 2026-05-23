@@ -26,30 +26,31 @@ class DefaultFirebaseOptions {
     }
   }
 
-  // TODO: Run `flutterfire configure` and replace these placeholders.
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'YOUR_WEB_API_KEY',
-    appId: 'YOUR_WEB_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-    storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+    apiKey: 'AIzaSyBqy81E6LkOdfAI1hT5CL7YECWzVOB02bg',
+    appId: '1:722976239966:web:e408f542df758ac0681fcf',
+    messagingSenderId: '722976239966',
+    projectId: 'fashion-store-ca557',
+    authDomain: 'fashion-store-ca557.firebaseapp.com',
+    storageBucket: 'fashion-store-ca557.firebasestorage.app',
   );
 
+  // TODO: Run `flutterfire configure` and replace these placeholders.
+
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'YOUR_ANDROID_API_KEY',
-    appId: 'YOUR_ANDROID_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+    apiKey: 'AIzaSyDhuCubzf5XF8LuI2kUKrl0-kQk6PMunVc',
+    appId: '1:722976239966:android:bd53c10723f25270681fcf',
+    messagingSenderId: '722976239966',
+    projectId: 'fashion-store-ca557',
+    storageBucket: 'fashion-store-ca557.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'YOUR_IOS_API_KEY',
-    appId: 'YOUR_IOS_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+    apiKey: 'AIzaSyCikEVpKw2cGO-KoPBEZQgD9Rr3wNGXobk',
+    appId: '1:722976239966:ios:3d615e3b60b4f615681fcf',
+    messagingSenderId: '722976239966',
+    projectId: 'fashion-store-ca557',
+    storageBucket: 'fashion-store-ca557.firebasestorage.app',
     iosBundleId: 'com.kavinda.fashion',
   );
 

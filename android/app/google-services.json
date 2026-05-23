@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "722976239966",
+    "project_id": "fashion-store-ca557",
+    "storage_bucket": "fashion-store-ca557.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:722976239966:android:bd53c10723f25270681fcf",
+        "android_client_info": {
+          "package_name": "com.kavinda.fashion"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhuCubzf5XF8LuI2kUKrl0-kQk6PMunVc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,8 +1,6 @@
-import 'dart:typed_data';
-
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -26,7 +24,6 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
   late final TextEditingController _priceCtrl;
   late final TextEditingController _imageUrlCtrl;
   String _category = 'Man';
-  Uint8List? _imageBytes;
   bool _saving = false;
 
   final _categories = ['Man', 'Woman', 'Shirts', 'Pants', 'Outfits'];
@@ -42,6 +39,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     _priceCtrl = TextEditingController(text: p != null ? p.price.toString() : '');
     _imageUrlCtrl = TextEditingController(text: p?.imageUrl ?? '');
     if (p != null) _category = p.category;
+    _imageUrlCtrl.addListener(() => setState(() {}));
   }
 
   @override
@@ -53,36 +51,13 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     super.dispose();
   }
 
-  Future<void> _pickImage() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      _imageBytes = await picked.readAsBytes();
-      setState(() {});
-    }
-  }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
     final controller = context.read<ProductController>();
     final id = widget.product?.id ?? const Uuid().v4();
-    var imageUrl = _imageUrlCtrl.text.trim();
-
-    if (_imageBytes != null) {
-      final uploaded = await controller.uploadProductImage(id, _imageBytes!);
-      if (uploaded != null) imageUrl = uploaded;
-    }
-
-    if (imageUrl.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Add an image URL or upload an image')),
-        );
-      }
-      setState(() => _saving = false);
-      return;
-    }
+    final imageUrl = _imageUrlCtrl.text.trim();
 
     final product = ProductModel(
       id: id,
@@ -112,6 +87,36 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     }
   }
 
+  Widget _imagePreview() {
+    final url = _imageUrlCtrl.text.trim();
+    if (url.isEmpty) {
+      return CircleAvatar(
+        radius: 48,
+        backgroundColor: Colors.grey.shade200,
+        child: const Icon(Icons.image_outlined, size: 32, color: Colors.grey),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 96,
+        height: 96,
+        child: CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          placeholder: (_, __) => Container(
+            color: Colors.grey.shade200,
+            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+          errorWidget: (_, __, ___) => Container(
+            color: Colors.grey.shade200,
+            child: const Icon(Icons.broken_image, color: Colors.grey),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -126,20 +131,12 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           key: _formKey,
           child: Column(
             children: [
-              GestureDetector(
-                onTap: _pickImage,
-                child: CircleAvatar(
-                  radius: 48,
-                  backgroundColor: Colors.grey.shade200,
-                  backgroundImage: _imageBytes != null ? MemoryImage(_imageBytes!) : null,
-                  child: _imageBytes == null
-                      ? const Icon(Icons.add_a_photo, size: 32)
-                      : null,
-                ),
-              ),
+              _imagePreview(),
               const SizedBox(height: 8),
-              Text('Tap to upload to Firebase Storage',
-                  style: GoogleFonts.inter(fontSize: 12, color: Colors.grey)),
+              Text(
+                'Preview updates as you type the URL',
+                style: GoogleFonts.inter(fontSize: 12, color: Colors.grey),
+              ),
               const SizedBox(height: 24),
               CustomTextField(
                 label: 'Name',
@@ -167,9 +164,17 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
               ),
               const SizedBox(height: 16),
               CustomTextField(
-                label: 'Image URL (optional if uploaded)',
-                hint: 'https://...',
+                label: 'Image URL',
+                hint: 'https://example.com/product.jpg',
                 controller: _imageUrlCtrl,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Image URL is required';
+                  final uri = Uri.tryParse(v.trim());
+                  if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+                    return 'Enter a valid URL (https://...)';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(

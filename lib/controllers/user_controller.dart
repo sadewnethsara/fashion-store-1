@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../services/firebase_service.dart';
@@ -16,7 +14,7 @@ class UserController extends ChangeNotifier {
     String name,
     String address,
     String phone, {
-    Uint8List? photoBytes,
+    String? photoUrl,
   }) async {
     _isLoading = true;
     notifyListeners();
@@ -24,19 +22,15 @@ class UserController extends ChangeNotifier {
     try {
       if (authController.currentUser == null) return false;
 
-      var user = authController.currentUser!;
-      String? photoUrl = user.photoUrl;
-
-      if (photoBytes != null) {
-        _firebase ??= FirebaseService.instance;
-        photoUrl = await _firebase!.uploadProfilePhoto(user.id, photoBytes);
-      }
-
+      final user = authController.currentUser!;
+      final trimmedPhotoUrl = photoUrl?.trim();
       final updatedUser = user.copyWith(
         name: name.trim(),
         address: address.trim(),
         phone: phone.trim(),
-        photoUrl: photoUrl,
+        photoUrl: trimmedPhotoUrl != null && trimmedPhotoUrl.isNotEmpty
+            ? trimmedPhotoUrl
+            : user.photoUrl,
       );
 
       _firebase ??= FirebaseService.instance;

@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../widgets/custom_textfield.dart';
+import '../../widgets/auth_hero_image.dart';
+import '../../widgets/google_sign_in_button.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -112,18 +114,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
 
-            Expanded(
+            const Expanded(
               child: Hero(
                 tag: 'fashion_hero',
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 24),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(40),
-                    image: const DecorationImage(
-                      image: AssetImage('assets/images/login_bg.png'),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                child: AuthHeroImage(
+                  margin: EdgeInsets.symmetric(horizontal: 24),
                 ),
               ),
             ),
@@ -227,6 +222,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                         ),
                       ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(child: Divider(color: Colors.grey.shade300)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'or',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                color: Colors.black45,
+                              ),
+                            ),
+                          ),
+                          Expanded(child: Divider(color: Colors.grey.shade300)),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      const GoogleSignInOutlinedButton(),
                       SizedBox(
                         height: MediaQuery.of(context).viewInsets.bottom + 24,
                       ),

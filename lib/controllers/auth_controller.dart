@@ -79,6 +79,27 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<bool> signInWithGoogle() async {
+    setLoading(true);
+    _setError(null);
+    try {
+      _firebase ??= FirebaseService.instance;
+      final user = await _fb.signInWithGoogle();
+      if (user == null) return false;
+      _currentUser = user;
+      notifyListeners();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _setError(e.message ?? 'Google sign-in failed');
+      return false;
+    } catch (e) {
+      _setError(e.toString());
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
   Future<bool> register(String name, String email, String password) async {
     setLoading(true);
     _setError(null);

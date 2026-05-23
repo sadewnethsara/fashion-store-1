@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -156,17 +155,6 @@ class ProductController extends ChangeNotifier {
       _errorMessage = e.toString();
       notifyListeners();
       return false;
-    }
-  }
-
-  Future<String?> uploadProductImage(String productId, Uint8List bytes) async {
-    try {
-      _firebase ??= FirebaseService.instance;
-      return await _fb.uploadProductImage(productId, bytes);
-    } catch (e) {
-      _errorMessage = e.toString();
-      notifyListeners();
-      return null;
     }
   }
 

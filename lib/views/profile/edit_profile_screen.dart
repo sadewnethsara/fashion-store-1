@@ -1,8 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
-import 'dart:typed_data';
+import 'package:provider/provider.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../controllers/user_controller.dart';
 import '../../widgets/custom_textfield.dart';
@@ -18,9 +18,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _nameController = TextEditingController();
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _photoUrlController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  Uint8List? _pickedImageBytes;
-  bool _pickingImage = false;
 
   @override
   void initState() {
@@ -30,7 +29,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _nameController.text = user.name;
       _addressController.text = user.address;
       _phoneController.text = user.phone;
+      _photoUrlController.text = user.photoUrl ?? '';
     }
+    _photoUrlController.addListener(() => setState(() {}));
   }
 
   @override
@@ -38,35 +39,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
+    _photoUrlController.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickImage() async {
-    setState(() => _pickingImage = true);
-    try {
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 85,
-      );
-      if (picked != null) {
-        final bytes = await picked.readAsBytes();
-        setState(() => _pickedImageBytes = bytes);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not pick image: $e'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      }
-    } finally {
-      setState(() => _pickingImage = false);
-    }
   }
 
   void _saveProfile() async {
@@ -79,7 +53,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _nameController.text,
         _addressController.text,
         _phoneController.text,
-        photoBytes: _pickedImageBytes,
+        photoUrl: _photoUrlController.text,
       );
 
       if (mounted) {
@@ -95,6 +69,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Widget _avatarPreview(String? name) {
+    final url = _photoUrlController.text.trim();
+    if (url.isNotEmpty) {
+      return CircleAvatar(
+        radius: 54,
+        backgroundColor: const Color(0xFFE5D9CC),
+        backgroundImage: CachedNetworkImageProvider(url),
+        onBackgroundImageError: (_, __) {},
+      );
+    }
+    return CircleAvatar(
+      radius: 54,
+      backgroundColor: const Color(0xFFE5D9CC),
+      child: Text(
+        name?.substring(0, 1).toUpperCase() ?? '?',
+        style: GoogleFonts.playfairDisplay(
+          fontSize: 36,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLoading = context.watch<UserController>().isLoading;
@@ -105,7 +103,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
               child: Row(
@@ -114,20 +111,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     onTap: () => Navigator.pop(context),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       child: const Icon(Icons.arrow_back_ios_new, size: 14, color: Colors.black87),
                     ),
                   ),
                   Expanded(
-                    child: Text('Edit Profile', textAlign: TextAlign.center,
-                        style: GoogleFonts.playfairDisplay(
-                            fontSize: 22, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic, color: Colors.black)),
+                    child: Text(
+                      'Edit Profile',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.playfairDisplay(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontStyle: FontStyle.italic,
+                        color: Colors.black,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 36),
                 ],
               ),
             ),
-
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -135,60 +141,41 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   key: _formKey,
                   child: Column(
                     children: [
-                      // ── Avatar Picker ───────────────────────────────
-                      GestureDetector(
-                        onTap: _pickingImage ? null : _pickImage,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            CircleAvatar(
-                              radius: 54,
-                              backgroundColor: const Color(0xFFE5D9CC),
-                              backgroundImage: _pickedImageBytes != null
-                                  ? MemoryImage(_pickedImageBytes!) as ImageProvider
-                                  : null,
-                              child: _pickedImageBytes == null
-                                  ? Text(
-                                      user?.name.substring(0, 1).toUpperCase() ?? '?',
-                                      style: GoogleFonts.playfairDisplay(
-                                          fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
-                                    )
-                                  : null,
-                            ),
-                            if (_pickingImage)
-                              const CircularProgressIndicator(color: Colors.white),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFD2BCA8),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 6)],
-                                ),
-                                child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      _avatarPreview(user?.name),
                       const SizedBox(height: 8),
-                      Text('Tap to change photo',
-                          style: GoogleFonts.inter(fontSize: 12, color: Colors.black38)),
+                      Text(
+                        'Paste a photo URL to update your avatar',
+                        style: GoogleFonts.inter(fontSize: 12, color: Colors.black38),
+                      ),
                       const SizedBox(height: 28),
-
-                      // ── Form Fields in white card ───────────────────
                       Container(
                         padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
                         child: Column(
                           children: [
                             CustomTextField(
                               label: 'Full Name',
                               hint: 'Enter your name',
                               controller: _nameController,
-                              validator: (val) => val == null || val.isEmpty ? 'Name is required' : null,
+                              validator: (val) =>
+                                  val == null || val.isEmpty ? 'Name is required' : null,
+                            ),
+                            const SizedBox(height: 16),
+                            CustomTextField(
+                              label: 'Photo URL (optional)',
+                              hint: 'https://example.com/photo.jpg',
+                              controller: _photoUrlController,
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) return null;
+                                final uri = Uri.tryParse(val.trim());
+                                if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+                                  return 'Enter a valid URL (https://...)';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: 16),
                             CustomTextField(
@@ -207,9 +194,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 32),
-
                       SizedBox(
                         width: double.infinity,
                         height: 56,
@@ -218,12 +203,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD2BCA8),
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
                           child: isLoading
                               ? const CircularProgressIndicator(color: Colors.white)
-                              : Text('SAVE CHANGES',
-                                  style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                              : Text(
+                                  'SAVE CHANGES',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(height: 40),

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
+import '../../widgets/auth_hero_image.dart';
+import '../../widgets/google_sign_in_button.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -52,25 +54,10 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               
               // Main Image
-              Expanded(
+              const Expanded(
                 child: Hero(
                   tag: 'fashion_hero',
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(40),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                      image: const DecorationImage(
-                        image: AssetImage('assets/images/login_bg.png'),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
+                  child: AuthHeroImage(),
                 ),
               ),
               
@@ -125,26 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // Bottom Buttons
               Row(
                 children: [
-                  // Google Button
-                  Container(
-                    height: 60,
-                    width: 72,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Center(
-                      child: Image.network(
-                        "https://img.icons8.com/color/48/000000/google-logo.png",
-                        width: 24,
-                        height: 24,
-                        errorBuilder: (context, error, stackTrace) => const Icon(
-                          Icons.g_mobiledata,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                  ),
+                  const GoogleSignInIconButton(),
                   const SizedBox(width: 16),
                   
                   // Get Started Button
@@ -302,6 +270,22 @@ class _LoginFormSheetState extends State<_LoginFormSheet> {
                   onPressed: isLoading ? () {} : _login,
                 ),
               ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'or',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                ],
+              ),
+              const SizedBox(height: 20),
+              const GoogleSignInOutlinedButton(),
               const SizedBox(height: 16),
             ],
           ),

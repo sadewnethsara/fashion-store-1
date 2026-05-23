@@ -1,8 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/constants.dart';
 import '../models/cart_model.dart';
@@ -16,12 +15,11 @@ class FirebaseService {
 
   FirebaseAuth? _authCache;
   FirebaseFirestore? _dbCache;
-  FirebaseStorage? _storageCache;
+  GoogleSignIn? _googleSignIn;
 
   FirebaseAuth get _auth => _authCache ??= FirebaseAuth.instance;
   FirebaseAuth get auth => _auth;
   FirebaseFirestore get _db => _dbCache ??= FirebaseFirestore.instance;
-  FirebaseStorage get _storage => _storageCache ??= FirebaseStorage.instance;
 
   User? get currentFirebaseUser => _auth.currentUser;
 
@@ -72,7 +70,51 @@ class FirebaseService {
     return _loadOrCreateUserDoc(cred.user!);
   }
 
-  Future<void> logout() => _auth.signOut();
+  /// Returns `null` if the user cancelled the Google sign-in flow.
+  Future<UserModel?> signInWithGoogle() async {
+    if (kIsWeb) {
+      return _signInWithGoogleWeb();
+    }
+    return _signInWithGoogleMobile();
+  }
+
+  /// Web: use Firebase Auth popup (no google_sign_in plugin required).
+  Future<UserModel?> _signInWithGoogleWeb() async {
+    try {
+      final cred = await _auth.signInWithPopup(GoogleAuthProvider());
+      final user = cred.user;
+      if (user == null) return null;
+      return _loadOrCreateUserDoc(user);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'popup-closed-by-user' ||
+          e.code == 'cancelled-popup-request') {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  /// Android / iOS: native Google Sign-In → Firebase credential.
+  Future<UserModel?> _signInWithGoogleMobile() async {
+    _googleSignIn ??= GoogleSignIn();
+    final googleUser = await _googleSignIn!.signIn();
+    if (googleUser == null) return null;
+
+    final googleAuth = await googleUser.authentication;
+    final credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+    final cred = await _auth.signInWithCredential(credential);
+    return _loadOrCreateUserDoc(cred.user!);
+  }
+
+  Future<void> logout() async {
+    await _auth.signOut();
+    if (!kIsWeb) {
+      await _googleSignIn?.signOut();
+    }
+  }
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
@@ -85,11 +127,21 @@ class FirebaseService {
   Future<UserModel> _loadOrCreateUserDoc(User firebaseUser) async {
     final doc = await _users.doc(firebaseUser.uid).get();
     if (doc.exists && doc.data() != null) {
-      final model = UserModel.fromFirestore(doc.data()!, doc.id);
-      // Sync admin flag if email matches admin pattern
+      var model = UserModel.fromFirestore(doc.data()!, doc.id);
+      final updates = <String, dynamic>{};
+
       if (isAdminEmail(model.email) && !model.isAdmin) {
-        await _users.doc(doc.id).update({'isAdmin': true});
-        return model.copyWith(isAdmin: true);
+        updates['isAdmin'] = true;
+        model = model.copyWith(isAdmin: true);
+      }
+      if (model.photoUrl == null &&
+          firebaseUser.photoURL != null &&
+          firebaseUser.photoURL!.isNotEmpty) {
+        updates['photoUrl'] = firebaseUser.photoURL;
+        model = model.copyWith(photoUrl: firebaseUser.photoURL);
+      }
+      if (updates.isNotEmpty) {
+        await _users.doc(doc.id).update(updates);
       }
       return model;
     }
@@ -101,6 +153,7 @@ class FirebaseService {
       address: '',
       phone: '',
       isAdmin: admin,
+      photoUrl: firebaseUser.photoURL,
     );
     await _users.doc(firebaseUser.uid).set(user.toFirestore());
     return user;
@@ -111,12 +164,6 @@ class FirebaseService {
   Future<UserModel> updateUserProfile(UserModel user) async {
     await _users.doc(user.id).update(user.toFirestore());
     return user;
-  }
-
-  Future<String> uploadProfilePhoto(String uid, Uint8List bytes) async {
-    final ref = _storage.ref().child('users/$uid/profile.jpg');
-    await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
-    return ref.getDownloadURL();
   }
 
   // ── Products ─────────────────────────────────────────────────────────
@@ -152,12 +199,6 @@ class FirebaseService {
 
   Future<void> deleteProduct(String productId) async {
     await _products.doc(productId).delete();
-  }
-
-  Future<String> uploadProductImage(String productId, Uint8List bytes) async {
-    final ref = _storage.ref().child('products/$productId/${DateTime.now().millisecondsSinceEpoch}.jpg');
-    await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
-    return ref.getDownloadURL();
   }
 
   // ── Cart (persisted per user) ────────────────────────────────────────
